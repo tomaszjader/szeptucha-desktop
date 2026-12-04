@@ -35,7 +35,7 @@ test("sends OpenAI transcription as multipart audio with model and language", as
   assert.equal(text, "Cześć świecie");
 });
 
-test("sends Gemini transcription audio and language instruction", async () => {
+test("sends Gemini transcription to the supported model even with legacy settings", async () => {
   let request;
   const text = await transcribeAudioWithApi({
     buf: Buffer.from("audio bytes"),
@@ -54,7 +54,7 @@ test("sends Gemini transcription audio and language instruction", async () => {
     },
   });
 
-  assert.match(request.url, /models\/gemini-2\.0-flash:generateContent\?key=gemini-key$/);
+  assert.match(request.url, /models\/gemini-3\.6-flash:generateContent\?key=gemini-key$/);
   const body = JSON.parse(request.options.body);
   assert.equal(body.contents[0].parts[0].text, "Dokładnie przepisz tę polską notatkę głosową. Zwróć tylko transkrypcję.");
   assert.equal(body.contents[0].parts[1].inline_data.mime_type, "audio/webm");
@@ -79,7 +79,7 @@ test("surfaces provider errors and rejects empty transcriptions", async () => {
       buf: Buffer.from("audio"),
       mime: "audio/webm",
       lang: "pl",
-      settings: { provider: "gemini", apiKey: "key", model: "gemini-2.0-flash", language: "auto" },
+      settings: { provider: "gemini", apiKey: "key", model: "gemini-3.6-flash", language: "auto" },
       fetchImpl: async () => response({ candidates: [{ content: { parts: [] } }] }),
     }),
     /Gemini nie zwróciło transkrypcji/,
@@ -104,6 +104,25 @@ test("sends a correction prompt to OpenAI and returns the generated text", async
   assert.equal(body.model, "gpt-4o-mini");
   assert.match(body.messages[0].content, /Popraw wyłącznie literówki/);
   assert.match(body.messages[0].content, /Czesc swiecie/);
+  assert.equal(corrected, "Cześć świecie");
+});
+
+test("sends Gemini correction to the supported model with no saved model", async () => {
+  let request;
+  const corrected = await correctTextWithApi({
+    text: "Czesc swiecie",
+    lang: "pl",
+    settings: { provider: "gemini", apiKey: "gemini-key" },
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return response({ candidates: [{ content: { parts: [{ text: "Cześć świecie" }] } }] });
+    },
+  });
+
+  assert.match(request.url, /models\/gemini-3\.6-flash:generateContent\?key=gemini-key$/);
+  const body = JSON.parse(request.options.body);
+  assert.match(body.contents[0].parts[0].text, /Popraw wyłącznie literówki/);
+  assert.match(body.contents[0].parts[0].text, /Czesc swiecie/);
   assert.equal(corrected, "Cześć świecie");
 });
 
@@ -173,7 +192,7 @@ test("text correction deadline covers a stalled response body", async () => {
 test("cancelling text correction propagates to fetch", async () => {
   const controller = new AbortController(); let signal;
   const request = correctTextWithApi({
-    text: "text", settings: { provider: "gemini", apiKey: "key", model: "gemini-2.0-flash" }, lang: "en", signal: controller.signal,
+    text: "text", settings: { provider: "gemini", apiKey: "key", model: "gemini-3.6-flash" }, lang: "en", signal: controller.signal,
     fetchImpl: async (_, init) => { signal = init.signal; return new Promise(() => {}); },
   });
   controller.abort(new Error("CORRECTION_CANCELLED"));

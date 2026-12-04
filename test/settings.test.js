@@ -67,6 +67,40 @@ test("persists and restores settings with the API key encrypted", t => {
   assert.equal(store.load().provider, "gemini");
 });
 
+test("migrates a saved Gemini 2.0 model without losing the encrypted key", t => {
+  const directory = makeDirectory(t);
+  const filePath = path.join(directory, "settings.json");
+  const apiKeyEncrypted = Buffer.from("encrypted:gemini-key").toString("base64");
+  fs.writeFileSync(filePath, JSON.stringify({
+    provider: "gemini",
+    model: "gemini-2.0-flash",
+    apiKeyEncrypted,
+    language: "pl",
+  }));
+
+  const store = createSettingsStore({
+    getConfigPath: () => filePath,
+    defaults: createDefaultSettings(directory),
+    safeStorage: {
+      isEncryptionAvailable: () => true,
+      encryptString: value => Buffer.from(`encrypted:${value}`),
+      decryptString: value => value.toString().replace(/^encrypted:/, ""),
+    },
+    fs,
+  });
+
+  const loaded = store.load();
+  assert.equal(loaded.provider, "gemini");
+  assert.equal(loaded.model, "gemini-3.6-flash");
+  assert.equal(loaded.apiKey, "gemini-key");
+  assert.equal(loaded.language, "pl");
+  store.save(loaded);
+  const stored = JSON.parse(fs.readFileSync(filePath, "utf8"));
+  assert.equal(stored.model, "gemini-3.6-flash");
+  assert.equal(stored.apiKeyEncrypted, apiKeyEncrypted);
+  assert.equal(stored.apiKey, undefined);
+});
+
 test("migrates a legacy plaintext key to encrypted storage", t => {
   const directory = makeDirectory(t);
   const filePath = path.join(directory, "settings.json");

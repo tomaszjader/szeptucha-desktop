@@ -64,7 +64,7 @@ OCR runs locally and recognizes Polish and English. Its window has separate sett
 | --- | --- | --- | --- |
 | Local Whisper | `onnx-community/whisper-tiny` | no | on user's machine |
 | OpenAI | `gpt-4o-mini-transcribe` | yes | in OpenAI API |
-| Google Gemini | `gemini-2.0-flash` | yes | in Google API |
+| Google Gemini | `gemini-3.6-flash` | yes | in Google API |
 
 The local model is downloaded on first use, so the first transcription may take longer. If no API key is configured for OpenAI or Gemini, the recording will automatically be processed locally.
 
