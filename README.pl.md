@@ -64,7 +64,7 @@ OCR działa lokalnie na urządzeniu i rozpoznaje polski oraz angielski. W oknie 
 | --- | --- | --- | --- |
 | Lokalny Whisper | `onnx-community/whisper-tiny` | nie | na komputerze użytkownika |
 | OpenAI | `gpt-4o-mini-transcribe` | tak | w API OpenAI |
-| Google Gemini | `gemini-2.0-flash` | tak | w API Google |
+| Google Gemini | `gemini-3.6-flash` | tak | w API Google |
 
 Model lokalny jest pobierany przy pierwszym użyciu, dlatego pierwsza transkrypcja może potrwać dłużej. Jeśli dla OpenAI lub Gemini nie zapisano klucza API, nagranie zostanie automatycznie przetworzone lokalnie.
 

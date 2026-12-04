@@ -1,3 +1,5 @@
+const GEMINI_MODEL = "gemini-3.6-flash";
+
 function createDefaultSettings(defaultFolder) {
   return {
     provider: "openai",
@@ -31,7 +33,7 @@ function sanitizeSettings(value = {}, defaults) {
   const whisperModels = new Set(["whisper-tiny", "whisper-base", "whisper-small"]);
   const providerModels = {
     openai: new Set(["gpt-4o-mini-transcribe"]),
-    gemini: new Set(["gemini-2.0-flash"]),
+    gemini: new Set([GEMINI_MODEL]),
     local: whisperModels,
   };
   const source = value && typeof value === "object" ? value : {};
@@ -44,7 +46,7 @@ function sanitizeSettings(value = {}, defaults) {
     : provider === "openai"
       ? "gpt-4o-mini-transcribe"
       : provider === "gemini"
-        ? "gemini-2.0-flash"
+        ? GEMINI_MODEL
         : "whisper-tiny";
   const requestedFolder = limitedString(source.folder, defaults.folder, 32_000);
   return {
@@ -136,4 +138,4 @@ function createSettingsStore({ getConfigPath, defaults, safeStorage, fs }) {
   return { load, save };
 }
 
-module.exports = { createDefaultSettings, sanitizeSettings, createSettingsStore };
+module.exports = { GEMINI_MODEL, createDefaultSettings, sanitizeSettings, createSettingsStore };

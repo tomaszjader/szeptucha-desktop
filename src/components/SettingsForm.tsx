@@ -45,7 +45,7 @@ export const SettingsForm: React.FC<SettingsFormProps> = ({ s, setS, onSave, isS
                   provider === "openai"
                     ? "gpt-4o-mini-transcribe"
                     : provider === "gemini"
-                      ? "gemini-2.0-flash"
+                      ? "gemini-3.6-flash"
                       : s.whisperModel || "whisper-tiny",
               });
             }}

@@ -1,3 +1,5 @@
+const { GEMINI_MODEL } = require("./settings.cjs");
+
 async function readJsonResponse(response) {
   const raw = await response.text();
   if (!raw) return null;
@@ -72,11 +74,8 @@ async function correctTextWithApi({ text, settings, lang, fetchImpl = globalThis
     return corrected;
   }
 
-  const model = settings.model.startsWith("gemini")
-    ? settings.model
-    : "gemini-2.0-flash";
   const response = await fetchImpl(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${settings.apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${settings.apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -138,9 +137,6 @@ async function transcribeAudioWithApi({
     return payload.text;
   }
 
-  const model = settings.model.startsWith("gemini")
-    ? settings.model
-    : "gemini-2.0-flash";
   const recordingLanguage =
     settings.language && settings.language !== "auto"
       ? settings.language
@@ -156,7 +152,7 @@ async function transcribeAudioWithApi({
     instruction = "Accurately transcribe this English voice note. Return only the transcription.";
   }
   const response = await fetchImpl(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${settings.apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${settings.apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
