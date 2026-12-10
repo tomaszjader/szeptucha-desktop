@@ -2,6 +2,10 @@ const mainTranslations = {
   pl: {
     statusLocalCorrectionUnavailable: "Lokalny silnik nie obsługuje jeszcze korekty tekstu.",
     correctionPasteFailed: "Nie udało się potwierdzić wklejenia. Sprawdź wynik w aplikacji docelowej.",
+    correctionTargetUnavailable: "Wróć do okna z zaznaczonym tekstem i ponownie uruchom korektę.",
+    pasteTargetChanged: "Nie udało się potwierdzić okna docelowego. Możesz skopiować gotowy tekst.",
+    copyPasteResult: "Kopiuj tekst",
+    closePasteResult: "Zamknij",
     correctingText: "Poprawiam tekst…",
     cancelCorrection: "Anuluj korektę",
     correctionTimedOut: "Przekroczono czas oczekiwania na korektę. Tekst nie został wklejony.",
@@ -64,6 +68,10 @@ const mainTranslations = {
   en: {
     statusLocalCorrectionUnavailable: "The local engine does not support text correction yet.",
     correctionPasteFailed: "Could not confirm the paste. Check the result in the target application.",
+    correctionTargetUnavailable: "Return to the window with the selected text and try again.",
+    pasteTargetChanged: "Could not confirm the target window. You can copy the result.",
+    copyPasteResult: "Copy text",
+    closePasteResult: "Close",
     correctingText: "Correcting text…",
     cancelCorrection: "Cancel correction",
     correctionTimedOut: "Text correction timed out. No text was pasted.",
@@ -126,6 +134,10 @@ const mainTranslations = {
   de: {
     statusLocalCorrectionUnavailable: "Das lokale Modul unterstützt die Textkorrektur noch nicht.",
     correctionPasteFailed: "Das Einfügen konnte nicht bestätigt werden. Prüfe das Ergebnis in der Zielanwendung.",
+    correctionTargetUnavailable: "Kehre zum Fenster mit dem markierten Text zurück und versuche es erneut.",
+    pasteTargetChanged: "Das Zielfenster konnte nicht bestätigt werden. Du kannst den Text kopieren.",
+    copyPasteResult: "Text kopieren",
+    closePasteResult: "Schließen",
     correctingText: "Text wird korrigiert…",
     cancelCorrection: "Korrektur abbrechen",
     correctionTimedOut: "Zeitlimit der Textkorrektur überschritten. Es wurde kein Text eingefügt.",
@@ -188,6 +200,10 @@ const mainTranslations = {
   ru: {
     statusLocalCorrectionUnavailable: "Локальный движок пока не поддерживает исправление текста.",
     correctionPasteFailed: "Не удалось подтвердить вставку. Проверьте результат в целевом приложении.",
+    correctionTargetUnavailable: "Вернитесь в окно с выделенным текстом и попробуйте снова.",
+    pasteTargetChanged: "Не удалось подтвердить целевое окно. Вы можете скопировать текст.",
+    copyPasteResult: "Копировать текст",
+    closePasteResult: "Закрыть",
     correctingText: "Исправление текста…",
     cancelCorrection: "Отменить исправление",
     correctionTimedOut: "Время ожидания исправления истекло. Текст не вставлен.",

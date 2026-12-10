@@ -34,7 +34,7 @@ Usuwanie notatki z historii przenosi jej plik do kosza systemowego. Aby ją odzy
 3. Kliknij ponownie mikrofon albo ponownie użyj skrótu, aby zakończyć nagrywanie.
 4. Transkrypcja zostanie zapisana w wybranym folderze.
 
-Nagranie rozpoczęte globalnym skrótem jest po transkrypcji dodatkowo wklejane w miejsce, które było aktywne podczas pracy. Nagranie uruchomione przyciskiem w aplikacji lub z menu zasobnika jest tylko zapisywane do pliku.
+Szeptucha automatycznie wkleja transkrypcję z globalnego skrótu, gdy przy wklejaniu aktywne jest okno, w którym rozpoczęto nagranie. Jeśli aktywne jest inne okno, Szeptucha pokazuje wynik z przyciskiem „Kopiuj tekst”. Ta sama kontrola okna działa przy korekcie tekstu. Nagranie uruchomione przyciskiem w aplikacji lub z menu zasobnika jest tylko zapisywane do pliku.
 
 Domyślny skrót nagrywania: `Ctrl+Shift+R`.
 

@@ -34,7 +34,7 @@ Deleting a note from history moves its file to the system trash. To recover it o
 3. Click the microphone again or press the shortcut key to stop recording.
 4. The transcription will be saved in the selected folder.
 
-Recordings started via the global shortcut will also be pasted into the application that was active when you started the recording. Recordings started via the app button or system tray menu are only saved to a file.
+Szeptucha automatically pastes a shortcut recording's transcript when the original window is active at paste time. If another window is active, Szeptucha shows the result with a **Copy text** button. The same window check applies to text correction. Recordings started via the app button or system tray menu are only saved to a file.
 
 Default recording shortcut: `Ctrl+Shift+R`.
 

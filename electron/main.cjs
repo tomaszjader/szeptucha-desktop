@@ -24,6 +24,8 @@ let win,
   recordingBusy = false,
   pasteTranscription = false;
 let activeNotesRequest = null;
+let pendingShortcutTarget = null;
+let recordingPasteTarget = null;
 // A second app instance must not replace or clean up the active recording draft.
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) app.quit();
@@ -45,6 +47,7 @@ const { createShortcutCapture } = require("./shortcut-capture.cjs");
 const shortcutCapture = createShortcutCapture({ globalShortcut });
 const { createNoteFiles } = require("./note-files.cjs");
 const { createCorrectionController } = require("./correction-controller.cjs");
+const windowsPasteTarget = process.platform === "win32" ? require("./windows-paste-target.cjs") : null;
 const { createRecordingDrafts } = require("./recording-drafts.cjs");
 let recordingDrafts;
 function draftsStore() {
@@ -301,8 +304,11 @@ function showRecordingIndicator(active) {
   recordingIndicator.showInactive();
 }
 function requestRecordingToggle(source) {
-  if (recordingBusy && !recording) return;
-  win?.webContents.send("recording:toggle", source);
+  if (!win || win.isDestroyed() || (recordingBusy && !recording)) return;
+  if (source === "shortcut" && !recording && !pendingShortcutTarget) {
+    pendingShortcutTarget = windowsPasteTarget?.captureTarget() ?? null;
+  }
+  win.webContents.send("recording:toggle", source);
 }
 const shortcutManager = createShortcutManager({
   globalShortcut,
@@ -353,14 +359,11 @@ function trayMenu() {
     ]),
   );
 }
-function keys(action, signal) {
+function keys(action, signal, target) {
   if (signal?.aborted) return Promise.reject(signal.reason);
+  if (windowsPasteTarget) return windowsPasteTarget.sendKeys(action, signal, target);
   let command, args;
-  if (process.platform === "win32") {
-    const sequence = action === "copy" ? "^c" : "^v";
-    command = "powershell";
-    args = ["-NoProfile", "-STA", "-Command", `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${sequence}')`];
-  } else if (process.platform === "darwin") {
+  if (process.platform === "darwin") {
     command = "osascript";
     args = ["-e", `tell application "System Events" to keystroke "${action === "copy" ? "c" : "v"}" using {command down}`];
   } else {
@@ -380,12 +383,25 @@ function keys(action, signal) {
 const correction = createCorrectionController({
   clipboard,
   keys,
+  captureTarget: windowsPasteTarget?.captureTarget,
   correct: options => correctTextWithApi(options),
   onState: state => {
     if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send("correction:state", state);
   },
 });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function offerManualPaste(text, t) {
+  const { response } = await dialog.showMessageBox({
+    type: "info",
+    title: "Szeptucha",
+    message: t.pasteTargetChanged,
+    detail: text.length > 500 ? text.slice(0, 500) + "…" : text,
+    buttons: [t.copyPasteResult, t.closePasteResult],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response === 0) clipboard.writeText(text);
+}
+
 async function correctText() {
   const s = settings();
   const lang = getLang(s);
@@ -408,9 +424,15 @@ async function correctText() {
     CORRECTION_BUSY: t.correctionBusy,
     CORRECTION_NO_SELECTION: t.statusSelectText,
     CORRECTION_CLIPBOARD_CHANGED: t.correctionClipboardChanged,
+    CORRECTION_TARGET_UNAVAILABLE: t.correctionTargetUnavailable,
     CORRECTION_EMPTY_RESPONSE: t.correctionEmptyResponse,
     CORRECTION_PASTE_FAILED: t.correctionPasteFailed,
   };
+  if (result.manualPasteText) {
+    await offerManualPaste(result.manualPasteText, t);
+    status("info", t.pasteTargetChanged);
+    return { ok: true, message: t.pasteTargetChanged };
+  }
   const message = result.ok ? t.statusCorrected : messages[result.code] || result.code;
   status(result.ok ? "success" : result.code === "CORRECTION_BUSY" || result.code === "CORRECTION_CANCELLED" ? "info" : "error", message);
   return { ok: result.ok, message };
@@ -707,36 +729,58 @@ ipcMain.handle("notes:get", async (_, options) => {
 });
 ipcMain.handle("notes:read", (_, fileName) => readNote(fileName));
 ipcMain.handle("notes:delete", (_, fileName) => deleteNote(fileName));
-ipcMain.on("recording:state", (_, state) => {
+ipcMain.on("recording:state", (event, state) => {
+  if (event.sender !== win?.webContents) return;
   const nextState = state && typeof state === "object" ? state : {};
   const wasRecording = recording;
   const wasBusy = recordingBusy;
   const phase = nextState.phase;
   recording = phase === "recording";
   recordingBusy = ["saving-recording", "recovering", "starting", "recording", "transcribing", "loading-model"].includes(phase);
-  if (phase === "starting") pasteTranscription = nextState.source === "shortcut";
-  if (phase === "completed" || phase === "error") pasteTranscription = false;
+  if (phase === "starting") {
+    pasteTranscription = nextState.source === "shortcut";
+    recordingPasteTarget = pasteTranscription ? pendingShortcutTarget : null;
+  }
+  pendingShortcutTarget = null;
+  if (phase === "completed" || phase === "error") {
+    pasteTranscription = false;
+    recordingPasteTarget = null;
+  }
   if (wasRecording !== recording) showRecordingIndicator(recording);
   if (wasRecording !== recording || wasBusy !== recordingBusy) trayMenu();
 });
 ipcMain.on("transcription:status", (_, message) => status("info", message));
-ipcMain.handle("transcription:paste", async (_, text) => {
-  if (!pasteTranscription) return false;
+ipcMain.handle("transcription:paste", async (event, text) => {
+  if (event.sender !== win?.webContents || !pasteTranscription) return false;
   pasteTranscription = false;
-  clipboard.writeText(String(text || "").trim());
-  await wait(150);
-  await keys("paste");
-  
+  const targetPromise = recordingPasteTarget;
+  recordingPasteTarget = null;
+  const result = String(text || "").trim();
+  if (!result) return false;
   const s = settings();
   const lang = getLang(s);
   const t = mainTranslations[lang] || mainTranslations.en;
-  status("success", t.statusPasted);
-  return true;
+  const target = await targetPromise;
+  const canPaste = !windowsPasteTarget || (target && await windowsPasteTarget.captureTarget() === target);
+  if (canPaste) {
+    const previous = clipboard.readText();
+    clipboard.writeText(result);
+    if (await keys("paste", undefined, target) !== false) {
+      status("success", t.statusPasted);
+      return true;
+    }
+    if (clipboard.readText() === result) clipboard.writeText(previous);
+  }
+  status("info", t.pasteTargetChanged);
+  await offerManualPaste(result, t);
+  return false;
 });
 ipcMain.on("recording:error", (_, m) => {
   recording = false;
   recordingBusy = false;
   pasteTranscription = false;
+  recordingPasteTarget = null;
+  pendingShortcutTarget = null;
   showRecordingIndicator(false);
   trayMenu();
   const s = settings();

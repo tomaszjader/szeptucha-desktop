@@ -2,14 +2,14 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createCorrectionController } = require("../electron/correction-controller.cjs");
 
-function harness({ correct, keys, timeoutMs = 1000 } = {}) {
+function harness({ correct, keys, captureTarget, timeoutMs = 1000 } = {}) {
   let text = "previous clipboard";
   const sent = [];
   const states = [];
   const clipboard = { readText: () => text, writeText: value => { text = value; }, clear: () => { text = ""; } };
   const controller = createCorrectionController({
-    clipboard, timeoutMs, wait: async () => {},
-    keys: async (action, signal) => { sent.push(action); if (keys) return keys(action, signal, clipboard); if (action === "copy") text = "selected text"; },
+    clipboard, captureTarget, timeoutMs, wait: async () => {},
+    keys: async (action, signal, target) => { sent.push(action); if (keys) return keys(action, signal, clipboard, target); if (action === "copy") text = "selected text"; },
     correct: correct || (async () => "corrected text"),
     onState: state => states.push(state),
   });
@@ -17,6 +17,26 @@ function harness({ correct, keys, timeoutMs = 1000 } = {}) {
 }
 function deferred() { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; }
 const tick = () => new Promise(resolve => setImmediate(resolve));
+
+test("a changed window during correction leaves the result available for manual copying", async () => {
+  const h = harness({
+    captureTarget: async () => "original window",
+    keys: async (action, _, clipboard, target) => {
+      assert.equal(target, "original window");
+      if (action === "copy") clipboard.writeText("selected text");
+      else return false;
+    },
+  });
+  assert.deepEqual(await h.controller.run({}), { ok: true, manualPasteText: "corrected text" });
+  assert.equal(h.clipboard.readText(), "previous clipboard");
+});
+
+test("correction does not copy or modify the clipboard without a target window", async () => {
+  const h = harness({ captureTarget: async () => null });
+  assert.deepEqual(await h.controller.run({}), { ok: false, code: "CORRECTION_TARGET_UNAVAILABLE" });
+  assert.deepEqual(h.sent, []);
+  assert.equal(h.clipboard.readText(), "previous clipboard");
+});
 
 test("corrects selection once and disables cancellation during paste dispatch", async () => {
   const h = harness({ keys: async (action, _, clipboard) => {

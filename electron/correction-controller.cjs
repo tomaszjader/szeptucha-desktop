@@ -1,5 +1,5 @@
 // One correction operation shared by the interface and global shortcut.
-function createCorrectionController({ clipboard, keys, correct, onState, timeoutMs = 120_000, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+function createCorrectionController({ clipboard, keys, captureTarget, correct, onState, timeoutMs = 120_000, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
   let active = null;
   let state = { phase: "idle", busy: false, canCancel: false };
   const publish = phase => {
@@ -12,10 +12,15 @@ function createCorrectionController({ clipboard, keys, correct, onState, timeout
   }
   async function perform(operation, options) {
     check(operation);
+    const target = await captureTarget?.(operation.controller.signal);
+    check(operation);
+    if (captureTarget && !target) throw new Error("CORRECTION_TARGET_UNAVAILABLE");
     operation.previous = clipboard.readText();
     clipboard.clear();
     operation.owned = "";
-    await keys("copy", operation.controller.signal);
+    if (await keys("copy", operation.controller.signal, target) === false) {
+      throw new Error("CORRECTION_TARGET_UNAVAILABLE");
+    }
     check(operation);
     let selected = "";
     for (let index = 0; index < 10; index++) {
@@ -38,8 +43,12 @@ function createCorrectionController({ clipboard, keys, correct, onState, timeout
     operation.pasting = true;
     operation.owned = corrected.trim();
     clipboard.writeText(operation.owned);
-    await keys("paste", operation.controller.signal);
+    const pasted = await keys("paste", operation.controller.signal, target);
     check(operation);
+    if (pasted === false) {
+      if (clipboard.readText() === operation.owned) clipboard.writeText(operation.previous);
+      return { ok: true, manualPasteText: operation.owned };
+    }
     return { ok: true };
   }
   return {

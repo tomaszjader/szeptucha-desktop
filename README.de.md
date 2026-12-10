@@ -34,7 +34,7 @@ Beim Löschen einer Notiz aus dem Verlauf wird ihre Datei in den Systempapierkor
 3. Klicken Sie erneut auf das Mikrofon oder drücken Sie das Tastenkürzel erneut, um die Aufnahme zu beenden.
 4. Die Transkription wird im ausgewählten Ordner gespeichert.
 
-Aufnahmen, die über das globale Tastenkürzel gestartet wurden, werden zusätzlich in die Anwendung eingefügt, die beim Start der Aufnahme aktiv war. Aufnahmen, die über die Schaltfläche in der Anwendung oder das Menü im Infobereich gestartet wurden, werden nur in einer Datei gespeichert.
+Szeptucha fügt Transkripte von Aufnahmen per Tastenkürzel automatisch ein, wenn beim Einfügen das ursprüngliche Fenster aktiv ist. Ist ein anderes Fenster aktiv, zeigt Szeptucha den Text mit der Schaltfläche „Text kopieren“ an. Diese Prüfung gilt auch für die Textkorrektur. Aufnahmen, die über die Schaltfläche in der Anwendung oder das Menü im Infobereich gestartet wurden, werden nur in einer Datei gespeichert.
 
 Standard-Tastenkürzel für Aufnahmen: `Ctrl+Shift+R`.
 
